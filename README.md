@@ -8,12 +8,12 @@ Paseo can start uploading a file to the connected daemon as soon as you paste it
 
 ## Install on macOS
 
-This release only loads in Paseo desktop `0.21.3`. Updating the app disables the plugin until a compatible release is available. I tested it on macOS 27.2 with a local Paseo 0.21.3 daemon.
+This release loads in Paseo desktop `0.21.3` and `0.21.4`. A later app update disables the plugin until a compatible release is available. I tested it on macOS 27.2 with a local Paseo 0.21.3 daemon. I haven't tried a paste on 0.21.4 yet. I allowed it because its paste and drop code is the same as in 0.21.3.
 
 Run this on the machine that hosts your Paseo daemon. Plugins run with the host's privileges, so [review the code](index.client.tsx) before installing.
 
 ```sh
-paseo plugin install github:cw991210/paseo-clipboard --ref v0.1.0
+paseo plugin install github:cw991210/paseo-clipboard --ref v0.1.1
 ```
 
 Try a small text file first. If you see the filename in the sentence, the file didn't attach. Wait for any uploads to finish, check `paseo plugin ls`, then try again or drag the file into the draft.
