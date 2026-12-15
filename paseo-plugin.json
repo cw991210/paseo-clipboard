@@ -1,0 +1,6 @@
+{
+  "id": "paseo-clipboard",
+  "name": "Paseo Clipboard",
+  "description": "Paste files copied in Finder into a Paseo draft on macOS.",
+  "requirements": { "paseo": ">=0.21.3", "app": "0.21.3" }
+}
