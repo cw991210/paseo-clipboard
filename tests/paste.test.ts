@@ -4,9 +4,9 @@ import { listen, type Transfer as DragData } from '../client/web.ts'
 
 const doc = new File(['notes'], 'notes.md')
 const png = new File(['pixels'], 'image.png', { type: 'image/png' })
-const item = (file: File) => ({
+const item = (file: File, entry: { isDirectory: boolean } | null = { isDirectory: false }) => ({
   kind: 'file', getAsFile: () => file,
-  webkitGetAsEntry: () => ({ isDirectory: false }),
+  webkitGetAsEntry: () => entry,
 })
 
 function setup() {
@@ -59,7 +59,13 @@ function setup() {
     DataTransfer: Transfer, DragEvent: Drag,
   }
   const install = () => listen(desktop, 'local', state.online)
-  const fire = () => listeners.forEach(handler => handler(paste))
+  // stopImmediatePropagation keeps later listeners from seeing the paste.
+  const fire = () => {
+    for (const handler of [...listeners]) {
+      if (paste.stopped) break
+      handler(paste)
+    }
+  }
   return { state, desktop, target, paste, drops, install, fire, listeners }
 }
 
@@ -80,6 +86,27 @@ test('a reload leaves one listener and one drop, cleanup leaves none', () => {
   assert.equal(x.listeners.size, 0)
 })
 
+test('files with the same name reach the drop as separate files', () => {
+  const x = setup()
+  const first = new File(['1'], 'report.txt')
+  const second = new File(['2'], 'report.txt')
+  x.paste.clipboardData = { files: [first, second], items: [item(first), item(second)] }
+  x.install()
+  x.fire()
+  assert.equal(x.drops.length, 1)
+  assert.equal(x.drops[0].length, 2)
+  assert.equal(x.drops[0][0], first)
+  assert.equal(x.drops[0][1], second)
+})
+
+test('forwards files when the clipboard items expose no entry', () => {
+  const x = setup()
+  x.paste.clipboardData.items = [item(doc, null), item(png, null)]
+  x.install()
+  x.fire()
+  assert.deepEqual(x.drops, [[doc, png]])
+})
+
 test('uses file items when files is empty', () => {
   const x = setup()
   x.paste.clipboardData.files = []
@@ -91,7 +118,7 @@ test('uses file items when files is empty', () => {
 const refuse: Record<string, (x: ReturnType<typeof setup>) => void> = {
   'text or URL': x => { x.paste.clipboardData = { files: [], items: [] } },
   'images only': x => { x.paste.clipboardData = { files: [png], items: [item(png)] } },
-  'folder in selection': x => { x.paste.clipboardData.items[1].webkitGetAsEntry = () => ({ isDirectory: true }) },
+  'folder in selection': x => { x.paste.clipboardData.items[1] = item(png, { isDirectory: true }) },
   'missing file': x => { x.paste.clipboardData.files.pop() },
   'incomplete transfer': x => { x.state.partial = true },
   'synthetic paste': x => { x.paste.isTrusted = false },
