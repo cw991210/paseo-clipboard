@@ -59,6 +59,8 @@ npm test
 
 The [tests](tests) simulate the editor and clipboard, including a focus change during a paste and a switch to another host. They don't run Finder or a remote daemon.
 
+Commit subjects and pull request titles start with a [Conventional Commits](https://www.conventionalcommits.org/) type such as `feat:`, `fix:`, `docs:` or `ci:`. CI rejects anything else.
+
 For a new Paseo version, try pasting with the plugin disabled first. If filenames still appear, set `requirements.app` in the local [manifest](paseo-plugin.json) to the version under test. Run `paseo plugin install "$PWD"` from the checkout on a test host. Compare paste with drag and drop using disposable files. Include the app and daemon versions in your pull request and describe what happened in the other draft when you switched focus.
 
 [MIT license](LICENSE)
