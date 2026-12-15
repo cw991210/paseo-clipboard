@@ -4,11 +4,11 @@ Copy files in Finder with ⌘C, click in a [Paseo](https://github.com/getpaseo/p
 
 ![A Paseo draft before and after pasting Budget.csv and Project notes.md. Both cards appear above the same sentence.](assets/demo.gif)
 
-Paseo can start uploading files to the connected daemon **as soon as you paste**. Check which host you're using first. Removing a card from the draft doesn't guarantee that the daemon deletes its copy. You decide when to send the message to the agent.
+Paseo can start uploading a file to the connected daemon as soon as you paste it, before you send anything. Check which host you're using first. Removing a card from the draft doesn't guarantee that the daemon deletes its copy. Pasting never sends the message for you.
 
 ## Install on macOS
 
-This release only loads in Paseo desktop `0.21.3`. Updating the app will disable the plugin until a compatible release is available. I tested it on macOS 27.2 with a local Paseo 0.21.3 daemon.
+This release only loads in Paseo desktop `0.21.3`. Updating the app disables the plugin until a compatible release is available. I tested it on macOS 27.2 with a local Paseo 0.21.3 daemon.
 
 Run this on the machine that hosts your Paseo daemon. Plugins run with the host's privileges, so [review the code](index.client.tsx) before installing.
 
@@ -20,22 +20,26 @@ Try a small text file first. If you see the filename in the sentence, the file d
 
 To uninstall, run `paseo plugin remove paseo-clipboard`.
 
-## Why a drop handler?
+## What gets attached
+
+| What you paste | What happens |
+| --- | --- |
+| One or more documents | Paseo handles the upload and shows its usual attachment controls. |
+| A document and an image | Both go through one drop, so the image isn't attached twice. |
+| Text, a URL, or images alone | Paseo handles the original paste. |
+| A selection that includes a folder, an incomplete selection, or a paste while uploads are busy | The plugin leaves the paste alone. Paseo may insert filenames. |
+
+The plugin reads files from the paste event. It doesn't poll the clipboard, look up paths from text, or edit your originals. An agent with filesystem access keeps its existing permissions.
+
+Paseo still applies its own upload limits and errors. A 51 MB test file got Paseo's "too large (max 50MB)" message, and no copy appeared in the daemon's uploads. Whether the agent can read a file depends on its format and provider.
+
+## How it works
 
 On my Mac, copying a file in Finder and pasting it into Paseo typed its name into the prompt. The paste event still contained a readable file. Paseo's [file paste handler](https://github.com/getpaseo/paseo/blob/v0.21.3/packages/app/src/composer/input/input.tsx#L553-L594) skips Electron, but its [drop handler](https://github.com/getpaseo/paseo/blob/v0.21.3/packages/app/src/components/file-drop/use-drop-listeners.ts#L209-L291) already knows how to attach files.
 
 The [plugin](index.client.tsx) listens for a paste while the composer is mounted and its host is online. The [adapter](client/web.ts) checks that the focused editor belongs to the current host, then asks that same editor whether it will accept a drop.
 
-One detail tripped me up. Paseo cancels `dragover` even when it's busy. The useful signal is the value it writes to `dropEffect`. In Electron, reading that property back on a new `DataTransfer` gave me `none` even after a write. The adapter records the write on that one transfer and only proceeds if Paseo chose `copy`. It checks the editor again before dispatching a single drop.
-
-| What you paste | What happens |
-| --- | --- |
-| One or more documents | Paseo handles the upload and shows its usual attachment controls. |
-| A document and an image | Both go through the same drop so the image paste handler doesn't get a second turn. |
-| Text, a URL, or images alone | Paseo handles the original paste. |
-| A detected folder, an incomplete selection, or a paste while uploads are busy | The plugin leaves the paste alone. Paseo may insert filenames. |
-
-The plugin reads files from the paste event. It doesn't poll the clipboard, look up paths from text, or edit your originals. An agent with filesystem access keeps its existing permissions. Paseo controls upload limits and errors, and the agent's ability to read a file depends on its format and provider.
+Paseo cancels `dragover` even when it's busy, so the adapter looks at the value Paseo writes to `dropEffect` instead. In Electron, reading that property back on a new `DataTransfer` gave me `none` even after a write. The adapter records the write on that one transfer and only proceeds if Paseo chose `copy`. It checks the editor again before dispatching a single drop.
 
 ## How I checked the copies
 
@@ -45,7 +49,7 @@ I also checked filenames with spaces and Korean characters on the Mac. A mixed p
 
 ## Contributing
 
-Use Node.js 22.23 or later to run the checks from a clone.
+Use Node.js 22.6 or later to run the checks from a clone.
 
 ```sh
 npm ci --ignore-scripts
