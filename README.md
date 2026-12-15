@@ -6,12 +6,10 @@ Copy files in Finder with ⌘C, click in a [Paseo](https://github.com/getpaseo/p
 
 ## Install on macOS
 
-Paseo Clipboard v0.1.1 supports Paseo desktop `0.21.3` and `0.21.4` with daemon `0.21.3` or later.
-
-Run this on the machine that hosts your Paseo daemon.
+Run this on the machine that hosts your Paseo daemon (Paseo 0.21.3 or later).
 
 ```sh
-paseo plugin install github:cw991210/paseo-clipboard --ref v0.1.1
+paseo plugin install github:cw991210/paseo-clipboard --ref v0.1.2
 ```
 
 To uninstall, run `paseo plugin remove paseo-clipboard`.
