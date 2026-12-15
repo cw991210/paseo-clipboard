@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check for private files and contact details
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          private = re.compile(r"(?:^|/)(?:private/|\.env(?:\.|$))|\.(?:zip|gz|pbf|np[yz]|xlsx?)$")
+          home = re.compile(rb"/(?:Users|home)/[^/\s]+/")
+          email = re.compile(rb"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
+          for name in filter(None, paths):
+              path = pathlib.Path(name)
+              if private.search(name) or path.is_symlink() or path.stat().st_size > 2_000_000:
+                  raise SystemExit("Unexpected file or file size")
+              data = path.read_bytes()
+              if b"\0" not in data and (home.search(data) or email.search(data)):
+                  raise SystemExit("Check for local paths or email addresses")
+          PY
+      - name: Scan Git history for secrets
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/scan.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/scan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/scan.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --log-opts=--all --redact --no-banner
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: test -s assets/demo.gif
