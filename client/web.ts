@@ -58,7 +58,9 @@ function forward(desktop: Desktop, host: string, event: Paste) {
   if (!event.isTrusted || !event.cancelable || event.defaultPrevented) return
   const target = event.target as Editor | null
   const route = desktop.location.pathname
-  if (!host || !route.startsWith(`/h/${encodeURIComponent(host)}/workspace/`)) return
+  // The new agent screen has no host in its path; its composer and drop zone
+  // follow the host selected there.
+  if (!host || (route !== '/new' && !route.startsWith(`/h/${encodeURIComponent(host)}/workspace/`))) return
   if (!target?.matches?.('textarea[data-composer-input]')) return
   const ready = () => desktop.document.activeElement === target && target.isConnected &&
     !target.disabled && !target.readOnly && desktop.location.pathname === route
