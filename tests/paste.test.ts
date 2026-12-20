@@ -107,6 +107,30 @@ test('forwards files when the clipboard items expose no entry', () => {
   assert.deepEqual(x.drops, [[doc, png]])
 })
 
+test('forwards files on the new agent screen', () => {
+  const x = setup()
+  x.desktop.location.pathname = '/new'
+  x.install()
+  x.fire()
+  assert.deepEqual(x.drops, [[doc, png]])
+  assert.ok(x.paste.defaultPrevented && x.paste.stopped)
+})
+
+test('two hosts on the new agent screen send one drop', async () => {
+  const { connect } = await import('../client/web.ts')
+  const x = setup()
+  x.desktop.location.pathname = '/new'
+  const closeOther = connect('other', x.desktop)
+  const closeLocal = connect('local', x.desktop)
+  try {
+    x.fire()
+    assert.deepEqual(x.drops, [[doc, png]])
+  } finally {
+    closeOther()
+    closeLocal()
+  }
+})
+
 test('uses file items when files is empty', () => {
   const x = setup()
   x.paste.clipboardData.files = []
@@ -130,6 +154,7 @@ const refuse: Record<string, (x: ReturnType<typeof setup>) => void> = {
   'not cancelable': x => { x.paste.cancelable = false },
   'wrong host': x => { x.desktop.location.pathname = '/h/local-extra/workspace/test' },
   'unknown host': x => { x.desktop.location.pathname = '/' },
+  'other screen': x => { x.desktop.location.pathname = '/new/other' },
   'offline': x => { x.state.online = false },
   'web': x => { x.desktop.navigator.userAgent = 'Chrome' },
   'Windows': x => { x.desktop.navigator.platform = 'Win32' },

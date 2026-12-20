@@ -1,6 +1,6 @@
 # Paseo Clipboard
 
-Copy files in Finder with ⌘C, click in a [Paseo](https://github.com/getpaseo/paseo) draft, and press ⌘V. Each file gets its own attachment card. Whatever you've typed stays in place.
+Copy files in Finder with ⌘C, click in a [Paseo](https://github.com/getpaseo/paseo) draft, and press ⌘V. This works in an agent's draft and on the New workspace screen. Each file gets its own attachment card. Whatever you've typed stays in place.
 
 ![A Paseo draft before and after pasting Budget.csv and Project notes.md. Both cards appear above the same sentence.](assets/demo.gif)
 
@@ -9,7 +9,7 @@ Copy files in Finder with ⌘C, click in a [Paseo](https://github.com/getpaseo/p
 Run this on the machine that hosts your Paseo daemon (Paseo 0.21.3 or later).
 
 ```sh
-paseo plugin install github:cw991210/paseo-clipboard --ref v0.1.2
+paseo plugin install github:cw991210/paseo-clipboard --ref v0.1.3
 ```
 
 To uninstall, run `paseo plugin remove paseo-clipboard`.
